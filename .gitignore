@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.pt
+*.mp4
+*.webm
+*.avi
+.vscode/
+.idea/
+gemini_upload/
+gemini_project_source.zip
+track30_review/
+runs/
