@@ -1,0 +1,35 @@
+{
+    "video": "test_videos/front.mp4",
+    "camera_preset": "front",
+    "total_frames_processed": 120,
+    "resolution": "1920x1080",
+    "video_fps": 30.0,
+    "processing_time_seconds": 18.02,
+    "average_processing_fps": 6.66,
+    "total_detections": 775,
+    "unique_track_ids": 34,
+    "risk_category_counts": {
+        "MEDIUM": 198,
+        "LOW": 326,
+        "NO WARNING": 213,
+        "HIGH": 38
+    },
+    "trajectory_state_counts": {
+        "CURRENTLY IN EGO LANE": 159,
+        "INSUFFICIENT HISTORY": 58,
+        "ADJACENT LANE": 255,
+        "CLEAR": 211,
+        "POTENTIAL PATH CONFLICT": 8,
+        "CONFIRMED PREDICTED CONFLICT": 80,
+        "POTENTIAL LANE INTRUSION": 4
+    },
+    "confirmed_conflict_frames": 80,
+    "camera_motion_estimation": {
+        "success_frames": 120,
+        "fallback_frames": 0,
+        "success_rate_percent": 100.0,
+        "camera_resets": 0
+    },
+    "output_video": "outputs/front_front_prioritized.mp4",
+    "output_csv": "outputs/front_front_records.csv"
+}

@@ -1,0 +1,137 @@
+{
+    "front_comparison": {
+        "legacy": {
+            "total_records": 775,
+            "unique_tracks": 34,
+            "frames_in_roi": 400,
+            "high_risk_count": 321,
+            "medium_risk_count": 79,
+            "low_risk_count": 135,
+            "no_warning_count": 240,
+            "confirmed_conflicts": 94,
+            "track30_high_risk": 3,
+            "track30_in_roi": 34,
+            "track30_confirmed_conflict": 77
+        },
+        "improved": {
+            "total_records": 775,
+            "unique_tracks": 34,
+            "frames_in_ego_corridor": 153,
+            "frames_in_adjacent_lanes": 349,
+            "high_risk_count": 15,
+            "medium_risk_count": 207,
+            "low_risk_count": 299,
+            "no_warning_count": 254,
+            "confirmed_conflicts": 75,
+            "track30_high_risk": 0,
+            "track30_in_ego": 0,
+            "track30_adjacent_lane": 73,
+            "track30_confirmed_conflict": 62
+        }
+    },
+    "summaries": {
+        "front": {
+            "video": "test_videos/front.mp4",
+            "camera_preset": "front",
+            "total_frames_processed": 120,
+            "resolution": "1920x1080",
+            "video_fps": 30.0,
+            "processing_time_seconds": 17.63,
+            "average_processing_fps": 6.81,
+            "total_detections": 775,
+            "unique_track_ids": 34,
+            "risk_category_counts": {
+                "MEDIUM": 207,
+                "LOW": 299,
+                "NO WARNING": 254,
+                "HIGH": 15
+            },
+            "trajectory_state_counts": {
+                "CURRENTLY IN EGO LANE": 153,
+                "INSUFFICIENT HISTORY": 45,
+                "ADJACENT LANE": 285,
+                "CLEAR": 205,
+                "POTENTIAL PATH CONFLICT": 6,
+                "CONFIRMED PREDICTED CONFLICT": 75,
+                "POTENTIAL LANE INTRUSION": 6
+            },
+            "confirmed_conflict_frames": 75,
+            "camera_motion_estimation": {
+                "success_frames": 120,
+                "fallback_frames": 0,
+                "success_rate_percent": 100.0,
+                "camera_resets": 0
+            },
+            "output_video": "outputs/front_front_prioritized.mp4",
+            "output_csv": "outputs/front_front_records.csv"
+        },
+        "helmet": {
+            "video": "test_videos/helmet.mp4",
+            "camera_preset": "helmet",
+            "total_frames_processed": 150,
+            "resolution": "1920x1080",
+            "video_fps": 30.0,
+            "processing_time_seconds": 28.9,
+            "average_processing_fps": 5.19,
+            "total_detections": 592,
+            "unique_track_ids": 16,
+            "risk_category_counts": {
+                "LOW": 74,
+                "MEDIUM": 401,
+                "NO WARNING": 69,
+                "HIGH": 48
+            },
+            "trajectory_state_counts": {
+                "ADJACENT LANE": 123,
+                "CURRENTLY IN EGO LANE": 418,
+                "POTENTIAL LANE INTRUSION": 4,
+                "CONFIRMED PREDICTED CONFLICT": 32,
+                "INSUFFICIENT HISTORY": 6,
+                "CLEAR": 9
+            },
+            "confirmed_conflict_frames": 32,
+            "camera_motion_estimation": {
+                "success_frames": 150,
+                "fallback_frames": 0,
+                "success_rate_percent": 100.0,
+                "camera_resets": 0
+            },
+            "output_video": "outputs/helmet_helmet_prioritized.mp4",
+            "output_csv": "outputs/helmet_helmet_records.csv"
+        },
+        "rear": {
+            "video": "test_videos/rear.mp4",
+            "camera_preset": "rear",
+            "total_frames_processed": 150,
+            "resolution": "1920x1080",
+            "video_fps": 30.0,
+            "processing_time_seconds": 34.46,
+            "average_processing_fps": 4.35,
+            "total_detections": 448,
+            "unique_track_ids": 22,
+            "risk_category_counts": {
+                "MEDIUM": 124,
+                "NO WARNING": 138,
+                "LOW": 186
+            },
+            "trajectory_state_counts": {
+                "CURRENTLY IN EGO LANE": 123,
+                "ADJACENT LANE": 161,
+                "INSUFFICIENT HISTORY": 51,
+                "CLEAR": 66,
+                "POTENTIAL LANE INTRUSION": 5,
+                "CONFIRMED PREDICTED CONFLICT": 39,
+                "POTENTIAL PATH CONFLICT": 3
+            },
+            "confirmed_conflict_frames": 39,
+            "camera_motion_estimation": {
+                "success_frames": 150,
+                "fallback_frames": 0,
+                "success_rate_percent": 100.0,
+                "camera_resets": 0
+            },
+            "output_video": "outputs/rear_rear_prioritized.mp4",
+            "output_csv": "outputs/rear_rear_records.csv"
+        }
+    }
+}

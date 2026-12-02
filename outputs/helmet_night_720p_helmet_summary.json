@@ -1,0 +1,32 @@
+{
+    "video": "test_videos/helmet_night_720p.mp4",
+    "camera_preset": "helmet",
+    "total_frames_processed": 700,
+    "resolution": "1280x720",
+    "video_fps": 30.0,
+    "processing_time_seconds": 113.61,
+    "average_processing_fps": 6.16,
+    "total_detections": 682,
+    "unique_track_ids": 69,
+    "risk_category_counts": {
+        "HIGH": 272,
+        "NO WARNING": 293,
+        "LOW": 115,
+        "MEDIUM": 2
+    },
+    "trajectory_state_counts": {
+        "CURRENTLY IN EGO LANE": 272,
+        "INSUFFICIENT HISTORY": 172,
+        "CLEAR": 210,
+        "ADJACENT LANE": 28
+    },
+    "confirmed_conflict_frames": 0,
+    "camera_motion_estimation": {
+        "success_frames": 699,
+        "fallback_frames": 1,
+        "success_rate_percent": 99.86,
+        "camera_resets": 1
+    },
+    "output_video": "outputs/helmet_night_wide.mp4",
+    "output_csv": "outputs/helmet_night_wide.csv"
+}

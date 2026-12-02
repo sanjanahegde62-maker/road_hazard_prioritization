@@ -1,0 +1,35 @@
+{
+    "video": "test_videos/edge_case1.webm",
+    "camera_preset": "front",
+    "total_frames_processed": 469,
+    "resolution": "720x1280",
+    "video_fps": 25.0,
+    "processing_time_seconds": 71.24,
+    "average_processing_fps": 6.58,
+    "total_detections": 998,
+    "unique_track_ids": 49,
+    "risk_category_counts": {
+        "LOW": 450,
+        "HIGH": 395,
+        "MEDIUM": 54,
+        "NO WARNING": 99
+    },
+    "trajectory_state_counts": {
+        "INSUFFICIENT HISTORY": 135,
+        "CURRENTLY IN EGO LANE": 377,
+        "CLEAR": 402,
+        "POTENTIAL LANE INTRUSION": 4,
+        "CONFIRMED PREDICTED CONFLICT": 30,
+        "ADJACENT LANE": 44,
+        "POTENTIAL PATH CONFLICT": 6
+    },
+    "confirmed_conflict_frames": 30,
+    "camera_motion_estimation": {
+        "success_frames": 457,
+        "fallback_frames": 12,
+        "success_rate_percent": 97.44,
+        "camera_resets": 12
+    },
+    "output_video": "outputs/edge_case1_front_prioritized.mp4",
+    "output_csv": "outputs/edge_case1_front_records.csv"
+}

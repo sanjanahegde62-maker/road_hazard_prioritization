@@ -1,0 +1,34 @@
+{
+    "video": "test_videos/helmet.mp4",
+    "camera_preset": "helmet",
+    "total_frames_processed": 150,
+    "resolution": "1920x1080",
+    "video_fps": 30.0,
+    "processing_time_seconds": 28.9,
+    "average_processing_fps": 5.19,
+    "total_detections": 592,
+    "unique_track_ids": 16,
+    "risk_category_counts": {
+        "LOW": 74,
+        "MEDIUM": 401,
+        "NO WARNING": 69,
+        "HIGH": 48
+    },
+    "trajectory_state_counts": {
+        "ADJACENT LANE": 123,
+        "CURRENTLY IN EGO LANE": 418,
+        "POTENTIAL LANE INTRUSION": 4,
+        "CONFIRMED PREDICTED CONFLICT": 32,
+        "INSUFFICIENT HISTORY": 6,
+        "CLEAR": 9
+    },
+    "confirmed_conflict_frames": 32,
+    "camera_motion_estimation": {
+        "success_frames": 150,
+        "fallback_frames": 0,
+        "success_rate_percent": 100.0,
+        "camera_resets": 0
+    },
+    "output_video": "outputs/helmet_helmet_prioritized.mp4",
+    "output_csv": "outputs/helmet_helmet_records.csv"
+}
