@@ -8,6 +8,7 @@ They serve as geometric context priors, not AI-predicted road boundaries.
 
 import cv2
 import numpy as np
+import config
 
 
 class LaneCorridorManager:
@@ -25,6 +26,13 @@ class LaneCorridorManager:
 
         self.road_mask = np.zeros((height, width), dtype=np.uint8)
         cv2.fillPoly(self.road_mask, [self.left_poly, self.ego_poly, self.right_poly], 1)
+
+        # Derive 4-point IPM homography mapping ego-lane trapezoid -> BEV rectangle
+        src_pts = self.ego_poly.astype(np.float32)
+        dst_pts = np.array(config.BEV_EGO_RECT, dtype=np.float32)
+        self.bev_ego_poly = dst_pts
+        self.ipm_matrix = cv2.getPerspectiveTransform(src_pts, dst_pts)
+        self.ipm_inv_matrix = cv2.getPerspectiveTransform(dst_pts, src_pts)
 
     def point_inside_polygon(self, point, polygon):
         """Returns True if (x, y) is inside or on the polygon boundary."""
@@ -120,5 +128,58 @@ class LaneCorridorManager:
 
             if self.point_inside_polygon((sample_x, sample_y), self.ego_poly):
                 return True, step, (sample_x, sample_y), approaching_ego
+
+        return False, None, None, approaching_ego
+
+    def image_to_bev(self, point):
+        """Project a 2D image-space point (x, y) into BEV ground-plane coordinates."""
+        pts = np.array([[[float(point[0]), float(point[1])]]], dtype=np.float32)
+        transformed = cv2.perspectiveTransform(pts, self.ipm_matrix)
+        return (float(transformed[0, 0, 0]), float(transformed[0, 0, 1]))
+
+    def bev_to_image(self, bev_point):
+        """Project a BEV ground-plane point (x, y) back into 2D image coordinates."""
+        pts = np.array([[[float(bev_point[0]), float(bev_point[1])]]], dtype=np.float32)
+        transformed = cv2.perspectiveTransform(pts, self.ipm_inv_matrix)
+        return (float(transformed[0, 0, 0]), float(transformed[0, 0, 1]))
+
+    def distance_to_bev_ego_boundary(self, bev_point):
+        """Signed distance from a BEV point to the rectangular BEV ego-lane bounds."""
+        return cv2.pointPolygonTest(
+            self.bev_ego_poly,
+            (float(bev_point[0]), float(bev_point[1])),
+            True,
+        )
+
+    def check_bev_trajectory_corridor_intersection(self, bev_current, bev_predicted, steps=20):
+        """
+        Sample the predicted path in BEV coordinates against the rectangular BEV ego-lane.
+        Returns:
+            intersects_ego (bool)
+            intersection_step (int or None)
+            intersection_point_image (tuple or None): intersection projected back to image space
+            approaching_ego (bool)
+        """
+        if bev_predicted is None or bev_current is None:
+            return False, None, None, False
+
+        x0, y0 = bev_current
+        x1, y1 = bev_predicted
+
+        init_dist = self.distance_to_bev_ego_boundary(bev_current)
+        pred_dist = self.distance_to_bev_ego_boundary(bev_predicted)
+        approaching_ego = (pred_dist > init_dist)
+
+        x_min, y_min = config.BEV_EGO_RECT[0]
+        x_max, y_max = config.BEV_EGO_RECT[2]
+
+        for step in range(1, steps + 1):
+            fraction = step / float(steps)
+            sx = x0 + fraction * (x1 - x0)
+            sy = y0 + fraction * (y1 - y0)
+
+            if x_min <= sx <= x_max and y_min <= sy <= y_max:
+                intersect_img = self.bev_to_image((sx, sy))
+                return True, step, intersect_img, approaching_ego
 
         return False, None, None, approaching_ego

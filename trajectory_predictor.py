@@ -7,9 +7,10 @@ from camera_motion import apply_affine_to_point
 
 
 class TrajectoryPredictor:
-    def __init__(self, horizon_seconds=1.0, prediction_steps=20):
+    def __init__(self, horizon_seconds=1.0, prediction_steps=20, use_ipm=False):
         self.horizon = horizon_seconds
         self.steps = prediction_steps
+        self.use_ipm = use_ipm
 
         # Raw observation history per track: deque of (frame_idx, timestamp, (x, y))
         self.raw_history = defaultdict(lambda: deque(maxlen=config.HISTORY_LENGTH))
@@ -20,6 +21,9 @@ class TrajectoryPredictor:
         # Cumulative transform queue for mapping historical frames into current frame
         # We store recent inter-frame affine matrices: frame_number -> 2x3 affine matrix
         self.frame_transforms = {}
+
+        # Optional cache of latest (bev_current, bev_pred) per track when use_ipm=True
+        self._bev_predictions = {}
 
     def record_step_transform(self, frame_number, affine_2x3):
         """Record affine transform from frame_number-1 to frame_number."""
@@ -45,6 +49,7 @@ class TrajectoryPredictor:
         for tid in expired:
             del self.raw_history[tid]
             self.conflict_window.pop(tid, None)
+            self._bev_predictions.pop(tid, None)
 
     def align_history_to_current_frame(self, track_id, current_frame):
         """
@@ -73,9 +78,19 @@ class TrajectoryPredictor:
 
         return aligned_pts
 
-    def estimate_velocity_and_predict(self, track_id, current_frame, current_point, image_width=1920, image_height=1080):
+    def estimate_velocity_and_predict(
+        self,
+        track_id,
+        current_frame,
+        current_point,
+        image_width=1920,
+        image_height=1080,
+        lane_manager=None,
+    ):
         """
         Estimate image-space velocity (pixels/second) and 1.0s predicted point.
+        When self.use_ipm is True and lane_manager is provided, fits linear regression
+        in Bird's-Eye View (BEV) ground-plane space and projects back to image space.
         Returns:
             predicted_point: (pred_x, pred_y) or None
             vx: pixels/s
@@ -86,6 +101,7 @@ class TrajectoryPredictor:
         """
         aligned = self.align_history_to_current_frame(track_id, current_frame)
         if aligned is None or len(aligned) < config.MIN_HISTORY_FOR_PREDICTION:
+            self._bev_predictions.pop(track_id, None)
             return None, 0.0, 0.0, 0.0, False, "INSUFFICIENT_HISTORY"
 
         times = np.array([p[0] for p in aligned], dtype=np.float64)
@@ -94,7 +110,13 @@ class TrajectoryPredictor:
 
         time_span = times[-1] - times[0]
         if time_span < 0.10:  # Need at least 100ms baseline
+            self._bev_predictions.pop(track_id, None)
             return None, 0.0, 0.0, 0.0, False, "TIME_SPAN_TOO_SHORT"
+
+        if self.use_ipm and lane_manager is not None:
+            return self._predict_in_bev(
+                track_id, times, xs, ys, current_point, image_width, image_height, lane_manager
+            )
 
         # Fit robust 1st degree polynomial: x(t) = x0 + vx*t, y(t) = y0 + vy*t
         vx = float(np.polyfit(times, xs, 1)[0])
@@ -119,6 +141,65 @@ class TrajectoryPredictor:
             return None, vx, vy, speed, False, "OUT_OF_BOUNDS_PREDICTION"
 
         return (pred_x, pred_y), vx, vy, speed, True, None
+
+    def _predict_in_bev(
+        self,
+        track_id,
+        times,
+        xs,
+        ys,
+        current_point,
+        image_width,
+        image_height,
+        lane_manager,
+    ):
+        """Fit 1.0s linear trajectory in IPM Bird's-Eye View space and project back."""
+        bev_xs = []
+        bev_ys = []
+        for px, py in zip(xs, ys):
+            bx, by = lane_manager.image_to_bev((px, py))
+            if not (math.isfinite(bx) and math.isfinite(by)) or abs(bx) > 5000.0 or abs(by) > 10000.0:
+                self._bev_predictions.pop(track_id, None)
+                return None, 0.0, 0.0, 0.0, False, "BEV_PROJECTION_OUT_OF_RANGE"
+            bev_xs.append(bx)
+            bev_ys.append(by)
+
+        bev_cur_x, bev_cur_y = lane_manager.image_to_bev(current_point)
+        if not (math.isfinite(bev_cur_x) and math.isfinite(bev_cur_y)):
+            self._bev_predictions.pop(track_id, None)
+            return None, 0.0, 0.0, 0.0, False, "BEV_PROJECTION_OUT_OF_RANGE"
+
+        bev_vx = float(np.polyfit(times, np.array(bev_xs, dtype=np.float64), 1)[0])
+        bev_vy = float(np.polyfit(times, np.array(bev_ys, dtype=np.float64), 1)[0])
+        bev_speed = math.hypot(bev_vx, bev_vy)
+
+        if bev_speed > config.BEV_MAX_PLAUSIBLE_SPEED:
+            self._bev_predictions.pop(track_id, None)
+            return None, 0.0, 0.0, 0.0, False, "SPEED_SANITY_EXCEEDED"
+
+        if bev_speed < config.BEV_MIN_MOTION_THRESHOLD:
+            self._bev_predictions[track_id] = ((bev_cur_x, bev_cur_y), (bev_cur_x, bev_cur_y))
+            return (current_point[0], current_point[1]), 0.0, 0.0, 0.0, True, None
+
+        bev_pred_x = bev_cur_x + bev_vx * self.horizon
+        bev_pred_y = bev_cur_y + bev_vy * self.horizon
+
+        pred_x, pred_y = lane_manager.bev_to_image((bev_pred_x, bev_pred_y))
+        if not (math.isfinite(pred_x) and math.isfinite(pred_y)):
+            self._bev_predictions.pop(track_id, None)
+            return None, 0.0, 0.0, 0.0, False, "OUT_OF_BOUNDS_PREDICTION"
+
+        if pred_x < -0.3 * image_width or pred_x > 1.3 * image_width or \
+           pred_y < -0.3 * image_height or pred_y > 1.3 * image_height:
+            self._bev_predictions.pop(track_id, None)
+            return None, 0.0, 0.0, 0.0, False, "OUT_OF_BOUNDS_PREDICTION"
+
+        img_vx = (pred_x - current_point[0]) / max(1e-6, self.horizon)
+        img_vy = (pred_y - current_point[1]) / max(1e-6, self.horizon)
+        img_speed = math.hypot(img_vx, img_vy)
+
+        self._bev_predictions[track_id] = ((bev_cur_x, bev_cur_y), (bev_pred_x, bev_pred_y))
+        return (pred_x, pred_y), img_vx, img_vy, img_speed, True, None
 
     def evaluate_trajectory_state(
         self,
@@ -153,9 +234,20 @@ class TrajectoryPredictor:
             return "INSUFFICIENT HISTORY", False, 0, None
 
         # Object is outside ego lane corridor. Check predicted path intersection.
-        intersects, step, intersect_pt, approaching = lane_manager.check_trajectory_corridor_intersection(
-            current_anchor, predicted_point, steps=self.steps
-        )
+        if self.use_ipm:
+            bev_pair = self._bev_predictions.get(track_id)
+            if bev_pair is not None:
+                bev_cur, bev_pred = bev_pair
+            else:
+                bev_cur = lane_manager.image_to_bev(current_anchor)
+                bev_pred = lane_manager.image_to_bev(predicted_point)
+            intersects, step, intersect_pt, approaching = lane_manager.check_bev_trajectory_corridor_intersection(
+                bev_cur, bev_pred, steps=self.steps
+            )
+        else:
+            intersects, step, intersect_pt, approaching = lane_manager.check_trajectory_corridor_intersection(
+                current_anchor, predicted_point, steps=self.steps
+            )
 
         instant_conflict = False
         instant_state = "CLEAR"

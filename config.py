@@ -50,6 +50,18 @@ MIN_MOTION_THRESHOLD = 15.0  # Pixels/sec threshold to declare intentional motio
 CONFIRMATION_WINDOW = 5      # Rolling observation window
 MIN_CONFLICT_OBSERVATIONS = 3 # Persisting conflict threshold for confirmation
 
+# Inverse Perspective Mapping (IPM / Bird's-Eye View) Configuration
+BEV_WIDTH = 300
+BEV_HEIGHT = 600
+BEV_EGO_RECT = [
+    (100.0, 0.0),    # Top-left
+    (200.0, 0.0),    # Top-right
+    (200.0, 600.0),  # Bottom-right
+    (100.0, 600.0),  # Bottom-left
+]
+BEV_MAX_PLAUSIBLE_SPEED = 1500.0  # BEV units/sec sanity limit
+BEV_MIN_MOTION_THRESHOLD = 5.0    # BEV units/sec noise floor
+
 # =====================================================================
 # CAMERA PRESETS AND LANE GEOMETRY
 # Polygons are defined as fractions of (width, height) for resolution invariance.
@@ -164,3 +176,22 @@ def scale_polygon(frac_poly, width, height):
     for x_frac, y_frac in frac_poly:
         pts.append((int(round(x_frac * width)), int(round(y_frac * height))))
     return np.array(pts, dtype=np.int32)
+
+
+def get_ipm_homography(preset_key, width, height):
+    """
+    Derive 4-point perspective homography matrices (M, M_inv) for a camera preset,
+    mapping its calibrated ego-corridor trapezoid (top-left, top-right, bottom-right,
+    bottom-left) onto the normalized Bird's-Eye View (BEV) ego-lane rectangle.
+    """
+    import cv2
+
+    preset = CAMERA_PRESETS[preset_key]
+    src_pts = np.array(
+        [(x * width, y * height) for x, y in preset["ego_lane"]],
+        dtype=np.float32,
+    )
+    dst_pts = np.array(BEV_EGO_RECT, dtype=np.float32)
+    M = cv2.getPerspectiveTransform(src_pts, dst_pts)
+    M_inv = cv2.getPerspectiveTransform(dst_pts, src_pts)
+    return M, M_inv

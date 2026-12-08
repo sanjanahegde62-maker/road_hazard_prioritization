@@ -73,6 +73,11 @@ def parse_args():
         default=None,
         help="Maximum number of frames to process (useful for quick verification)"
     )
+    parser.add_argument(
+        "--use-ipm",
+        action="store_true",
+        help="Enable Inverse Perspective Mapping (Bird's-Eye View) trajectory forecasting"
+    )
     return parser.parse_args()
 
 
@@ -84,7 +89,8 @@ def process_video(
     display=False,
     conf_threshold=0.35,
     horizon_seconds=1.0,
-    max_frames=None
+    max_frames=None,
+    use_ipm=False
 ):
     start_time = time.time()
 
@@ -111,6 +117,7 @@ def process_video(
     print(f"Camera Description: {preset['description']}")
     print(f"Prediction Horizon: {horizon_seconds:.1f}s")
     print(f"Confidence Thresh:  {conf_threshold:.2f}")
+    print(f"IPM (BEV) Mode:     {'ENABLED' if use_ipm else 'DISABLED (2D Image-Space)'}")
 
     # Open video capture
     cap = cv2.VideoCapture(video_path)
@@ -162,7 +169,9 @@ def process_video(
         width, height, mask_height_ratio=preset["feature_mask_height_ratio"]
     )
     predictor = TrajectoryPredictor(
-        horizon_seconds=horizon_seconds, prediction_steps=config.PREDICTION_STEPS
+        horizon_seconds=horizon_seconds,
+        prediction_steps=config.PREDICTION_STEPS,
+        use_ipm=use_ipm
     )
     risk_engine = RiskEngine()
     visualizer = Visualizer(camera_preset_name=preset_key)
@@ -297,7 +306,8 @@ def process_video(
                             is_pred_valid,
                             reject_reason
                         ) = predictor.estimate_velocity_and_predict(
-                            track_id, frame_count, bottom_anchor, width, height
+                            track_id, frame_count, bottom_anchor, width, height,
+                            lane_manager=lane_manager
                         )
 
                         (
@@ -434,6 +444,7 @@ def process_video(
     summary = {
         "video": video_path,
         "camera_preset": preset_key,
+        "use_ipm": use_ipm,
         "total_frames_processed": frame_count,
         "resolution": f"{width}x{height}",
         "video_fps": fps,
@@ -495,7 +506,8 @@ def main():
         display=not args.no_display,
         conf_threshold=args.conf,
         horizon_seconds=args.horizon,
-        max_frames=args.max_frames
+        max_frames=args.max_frames,
+        use_ipm=args.use_ipm
     )
 
 
